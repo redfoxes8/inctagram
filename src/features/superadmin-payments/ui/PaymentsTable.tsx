@@ -60,7 +60,15 @@ export function PaymentsTable({ page, sort, loading, errorMessage, onSort, onRet
                     disabled={loading}
                     onClick={() => onSort(key)}
                   >
-                    {label} <span aria-hidden="true">{sort === `${key}_ASC` ? "▴" : "▾"}</span>
+                    {label}
+                    <span
+                      className={s.sortIndicator}
+                      aria-hidden="true"
+                      data-direction={sort.startsWith(`${key}_`) ? (sort.endsWith("_ASC") ? "asc" : "desc") : undefined}
+                    >
+                      <span>▴</span>
+                      <span>▾</span>
+                    </span>
                   </Button>
                 ) : (
                   label

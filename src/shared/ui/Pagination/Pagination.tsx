@@ -11,6 +11,7 @@ export type PaginationProps = {
   currentPage: number
   pagesCount: number
   pageSize: number
+  hasNextPage?: boolean
   disabled?: boolean
   showWhenEmpty?: boolean
   fixedPageSize?: boolean
@@ -41,6 +42,7 @@ export const Pagination = ({
   currentPage,
   pagesCount,
   pageSize,
+  hasNextPage,
   disabled = false,
   showWhenEmpty = false,
   fixedPageSize = false,
@@ -95,7 +97,7 @@ export const Pagination = ({
         type="button"
         className={s.arrow}
         onClick={() => onPageChange(Math.min(pagesCount, currentPage + 1))}
-        disabled={pagesCount <= 0 || currentPage === pagesCount || disabled}
+        disabled={hasNextPage === false || pagesCount <= 0 || currentPage >= pagesCount || disabled}
         aria-label="Next page"
       >
         <Icon name="arrow-ios-forward" width={16} height={16} />

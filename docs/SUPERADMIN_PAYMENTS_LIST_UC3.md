@@ -10,7 +10,7 @@ Apollo configuration are outside this change.
 
 The one supplied Figma node `8924:12843` from file
 `UehOuThHVruUR8jcC22FXS` was exported in one image-download request to
-`design/superadmin-payments-list/payments-list.png`. Implementation uses that local
+`docs/design/superadmin-payments-list/payments-list.png`. Implementation uses that local
 PNG; Figma was not fetched again.
 
 The table combines the avatar and username in its first cell, followed by
@@ -20,9 +20,13 @@ not a full name; the header therefore says Username rather than Full Name.
 The Amount header is currency-neutral, because the API does not promise USD.
 
 The screenshot's 100-row selector is replaced with the contracted fixed six:
-**Show 6 on page**. There is no unsupported size input. The screenshot's
-Autoupdate control is not included: polling/realtime behavior was not requested,
-and no Payments subscription is defined in the current runtime contract.
+**Show 6 on page** (using the returned `pageInfo.pageSize`). There is no unsupported
+size input. The screenshot's **Autoupdate** checkbox sits above Search on the right
+and is checked by default. It enables Apollo polling of the same list query every
+30 seconds, preserving page/search/sort; unchecking it stops polling. Hidden tabs
+skip poll attempts. The interval is a frontend choice, not a Figma or API guarantee.
+There is no Payments subscription in the runtime contract. Search fills the same
+available width as the table, without changing the shared Input's default width.
 
 ## Confirmed API
 
@@ -85,7 +89,8 @@ Default is `CREATED_AT_DESC`. Header buttons toggle the corresponding server
 enum; no client-side row sorting is performed. Applying search via Enter, the
 search icon or keyboard-accessible submit button trims the term and resets page
 to 1, preserving sort. Sorting also resets page to 1 and preserves search.
-Pagination preserves both. Search is a literal case-insensitive substring over
+Pagination preserves both, uses the returned page/count/size, and disables Next
+when `pageInfo.hasNextPage` is false. Search is a literal case-insensitive substring over
 the whole projection, max 100 characters; empty search disables the filter.
 
 ## Rendering and limitations
@@ -118,7 +123,7 @@ Loading/errors hide stale rows and pagination. Successful empty results show
 and offers a previous-page action. Retry refetches explicitly; if the requested
 page vanished, the existing list pattern selects the last backend-supported
 page (or 1 for a completely empty result) and loads it. There are no automatic
-request retries or mutations.
+request retries or mutations beyond the explicitly enabled periodic list polling.
 
 ## Reused components
 
