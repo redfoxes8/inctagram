@@ -49,6 +49,7 @@ function controls(result: PaymentsPage) {
       currentPage={result.pageInfo.page}
       pagesCount={result.pageInfo.pagesCount}
       pageSize={6}
+      hasNextPage={result.pageInfo.hasNextPage}
       showWhenEmpty
       fixedPageSize
       onPageChange={vi.fn()}
@@ -109,5 +110,10 @@ describe("general payments rendering with synthetic data only", () => {
     const last = controls(page([payment], 2))
     expect(arrow(last, "Previous page")).not.toContain("disabled")
     expect(arrow(last, "Next page")).toContain("disabled")
+  })
+  it("disables next when the server reports no next page even if its count is larger", () => {
+    const result = page([payment])
+    result.pageInfo.hasNextPage = false
+    expect(arrow(controls(result), "Next page")).toContain("disabled")
   })
 })

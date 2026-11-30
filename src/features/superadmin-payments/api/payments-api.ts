@@ -34,13 +34,15 @@ export const PAYMENTS_QUERY: TypedDocumentNode<{ superadminPayments: PaymentsPag
     }
   `
 
-export function useSuperadminPayments(input: PaymentsInput) {
+export function useSuperadminPayments(input: PaymentsInput, autoUpdate = false) {
   return useQuery(PAYMENTS_QUERY, {
     variables: { input },
     ssr: false,
     fetchPolicy: "no-cache",
     errorPolicy: "all",
     notifyOnNetworkStatusChange: true,
+    pollInterval: autoUpdate ? 30_000 : 0,
+    skipPollAttempt: () => typeof document !== "undefined" && document.visibilityState === "hidden",
   })
 }
 

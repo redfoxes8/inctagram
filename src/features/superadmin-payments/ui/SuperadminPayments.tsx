@@ -1,17 +1,14 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
+import { NetworkStatus } from "@apollo/client"
 import { Button } from "@/shared/ui/Button"
 import { Input } from "@/shared/ui/Input"
 import { Icon } from "@/shared/ui/Icon"
 import { Pagination } from "@/shared/ui/Pagination"
+import { Checkbox } from "@/shared/ui/Checkbox"
 import { getPaymentsErrorMessage, useSuperadminPayments } from "@/features/superadmin-payments/api/payments-api"
-import {
-  nextPaymentsSort,
-  PAYMENTS_PAGE_SIZE,
-  type PaymentsInput,
-  type PaymentsSortKey,
-} from "@/features/superadmin-payments/model/types"
+import { nextPaymentsSort, type PaymentsInput, type PaymentsSortKey } from "@/features/superadmin-payments/model/types"
 import { PaymentsTable } from "@/features/superadmin-payments/ui/PaymentsTable"
 import s from "./SuperadminPayments.module.css"
 
@@ -20,7 +17,9 @@ const initialInput: PaymentsInput = { page: 1, searchUsername: "", sort: "CREATE
 export function SuperadminPayments() {
   const [input, setInput] = useState(initialInput)
   const [search, setSearch] = useState("")
-  const { data, error, loading, refetch } = useSuperadminPayments(input)
+  const [autoUpdate, setAutoUpdate] = useState(true)
+  const { data, error, loading: queryLoading, networkStatus, refetch } = useSuperadminPayments(input, autoUpdate)
+  const loading = queryLoading && networkStatus !== NetworkStatus.poll
   const page = !loading && !error ? (data?.superadminPayments ?? undefined) : undefined
   const searchPayments = () => {
     if (!loading) setInput((previous) => ({ ...previous, page: 1, searchUsername: search.trim() }))
@@ -44,8 +43,12 @@ export function SuperadminPayments() {
   return (
     <main className={s.main}>
       <h1 className={s.srOnly}>Payments list</h1>
+      <div className={s.toolbar}>
+        <Checkbox id="payments-autoupdate" label="Autoupdate" checked={autoUpdate} onCheckedChange={setAutoUpdate} />
+      </div>
       <form className={s.search} role="search" onSubmit={submitSearch}>
         <Input
+          className={s.searchInput}
           aria-label="Search payments by username"
           placeholder="Search"
           value={search}
@@ -74,7 +77,8 @@ export function SuperadminPayments() {
         <Pagination
           currentPage={page.pageInfo.page}
           pagesCount={Math.min(10000, page.pageInfo.pagesCount)}
-          pageSize={PAYMENTS_PAGE_SIZE}
+          pageSize={page.pageInfo.pageSize}
+          hasNextPage={page.pageInfo.hasNextPage}
           fixedPageSize
           showWhenEmpty
           disabled={loading}

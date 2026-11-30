@@ -2,6 +2,9 @@ import { Children, isValidElement, type ComponentProps, type ReactNode } from "r
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Input } from "@/shared/ui/Input"
 import { Pagination } from "@/shared/ui/Pagination"
+import { Checkbox } from "@/shared/ui/Checkbox"
+import { CombinedGraphQLErrors } from "@apollo/client/errors"
+import { NetworkStatus } from "@apollo/client"
 import { SuperadminPayments } from "@/features/superadmin-payments/ui/SuperadminPayments"
 import { PaymentsTable } from "@/features/superadmin-payments/ui/PaymentsTable"
 import type { PaymentsInput, PaymentsPage } from "@/features/superadmin-payments/model/types"
@@ -14,6 +17,8 @@ const hooks = vi.hoisted(() => ({
   error: undefined as unknown,
   page: undefined as PaymentsPage | null | undefined,
   refetch: vi.fn(),
+  autoUpdate: false,
+  networkStatus: undefined as NetworkStatus | undefined,
 }))
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
@@ -30,11 +35,13 @@ vi.mock("react", async (original) => ({
 }))
 vi.mock("@/features/superadmin-payments/api/payments-api", async (original) => ({
   ...(await original<typeof import("@/features/superadmin-payments/api/payments-api")>()),
-  useSuperadminPayments: (input: PaymentsInput) => {
+  useSuperadminPayments: (input: PaymentsInput, autoUpdate: boolean) => {
     hooks.input = input
+    hooks.autoUpdate = autoUpdate
     return {
       data: hooks.page === undefined ? undefined : { superadminPayments: hooks.page },
       loading: hooks.loading,
+      networkStatus: hooks.networkStatus,
       error: hooks.error,
       refetch: hooks.refetch,
     }
@@ -79,11 +86,53 @@ beforeEach(() => {
   hooks.states = []
   hooks.loading = false
   hooks.error = undefined
+  hooks.networkStatus = undefined
   hooks.page = { items: [], totalCount: 0, pageInfo: { page: 1, pageSize: 6, pagesCount: 0, hasNextPage: false } }
   hooks.refetch.mockReset()
 })
 
 describe("payments list state (mocked query hook, no requests)", () => {
+  it("enables Autoupdate by default and preserves the query when toggled", () => {
+    table().onSort("AMOUNT")
+    pagination().onPageChange(2)
+    const control = props<ComponentProps<typeof Checkbox>>(render(), Checkbox)
+    expect(control.label).toBe("Autoupdate")
+    expect(control.checked).toBe(true)
+    expect(hooks.autoUpdate).toBe(true)
+    const previous = hooks.input
+    control.onCheckedChange?.(false)
+    render()
+    expect(hooks.autoUpdate).toBe(false)
+    expect(hooks.input).toEqual(previous)
+  })
+  it("uses returned pagination metadata without deriving counts from the loaded items", () => {
+    hooks.page = {
+      items: [],
+      totalCount: 42,
+      pageInfo: { page: 3, pageSize: 6, pagesCount: 7, hasNextPage: true },
+    }
+    expect(pagination()).toMatchObject({ currentPage: 3, pageSize: 6, pagesCount: 7, hasNextPage: true })
+    pagination().onPageChange(4)
+    render()
+    expect(hooks.input?.page).toBe(4)
+    hooks.page.pageInfo.hasNextPage = false
+    expect(pagination().hasNextPage).toBe(false)
+  })
+  it("keeps the table and pagination visible during periodic updates", () => {
+    hooks.loading = true
+    hooks.networkStatus = NetworkStatus.poll
+    expect(table().loading).toBe(false)
+    expect(table().page).toBe(hooks.page)
+    expect(pagination().pagesCount).toBe(0)
+  })
+  it("keeps upstream unavailability distinct from a successful empty response", () => {
+    hooks.page = null
+    hooks.error = new CombinedGraphQLErrors({
+      errors: [{ message: "Service unavailable", extensions: { code: "UPSTREAM_UNAVAILABLE" } }],
+    })
+    expect(table().errorMessage).toContain("temporarily unavailable")
+    expect(pagination).toThrow("Component missing")
+  })
   it("keeps pagination visible for an empty success, with a fixed size of six", () => {
     const control = pagination()
     expect(control.showWhenEmpty).toBe(true)
