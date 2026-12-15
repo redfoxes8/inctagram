@@ -4,7 +4,7 @@ import { memo, useMemo, useState } from "react"
 import Image from "next/image"
 import { formatDistanceToNow } from "date-fns"
 import clsx from "clsx"
-import { Icon } from "@/shared/ui/Icon"
+import { PostMedia } from "@/entities/post/ui/post-card/PostMedia"
 import s from "./PostCard.module.css"
 import { useRouter } from "next/navigation"
 import { PostItem } from "@/entities/post/model/post.types"
@@ -25,25 +25,9 @@ export const PostCard = memo(function PostCard({
   showDescription = true,
 }: PostCardProps) {
   const navigate = useRouter()
-  const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [isExpanded, setIsExpanded] = useState(false)
 
   const imagesList = post.images || []
-  const hasMultipleImages = imagesList.length > 1
-
-  const handlePrevImage = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (currentImageIndex > 0) {
-      setCurrentImageIndex((prev) => prev - 1)
-    }
-  }
-
-  const handleNextImage = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (currentImageIndex < imagesList.length - 1) {
-      setCurrentImageIndex((prev) => prev + 1)
-    }
-  }
 
   const handlePostClick = () => {
     onPostClick?.(post.id)
@@ -148,68 +132,14 @@ export const PostCard = memo(function PostCard({
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault()
           handlePostClick()
         }
       }}
     >
-      <div className={s.media_side}>
-        <div className={s.image_container}>
-          {imagesList[currentImageIndex]?.url ? (
-            <Image
-              src={imagesList[currentImageIndex].url}
-              alt={`Post content ${currentImageIndex + 1}`}
-              className={s.main_image}
-              fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              style={{ objectFit: "cover" }}
-              priority={currentImageIndex === 0}
-            />
-          ) : (
-            <div className={s.image_placeholder}>No Image</div>
-          )}
-        </div>
-
-        {hasMultipleImages && currentImageIndex > 0 && (
-          <button
-            type="button"
-            className={clsx(s.arrow_btn, s.arrow_left)}
-            onClick={handlePrevImage}
-            aria-label="Previous image"
-          >
-            <Icon name="arrow-ios-back-outline" />
-          </button>
-        )}
-
-        {hasMultipleImages && currentImageIndex < imagesList.length - 1 && (
-          <button
-            type="button"
-            className={clsx(s.arrow_btn, s.arrow_right)}
-            onClick={handleNextImage}
-            aria-label="Next image"
-          >
-            <Icon name="arrow-ios-forward" />
-          </button>
-        )}
-
-        {hasMultipleImages && (
-          <div className={s.dots_container}>
-            {imagesList.map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                className={clsx(s.dot, index === currentImageIndex && s.dot_active)}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setCurrentImageIndex(index)
-                }}
-                aria-label={`Go to slide ${index + 1}`}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      <PostMedia images={imagesList} onOpen={handlePostClick} />
 
       <div className={s.info_side}>
         {showAuthor && (

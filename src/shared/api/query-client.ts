@@ -1,10 +1,11 @@
 import { QueryClient, QueryCache } from "@tanstack/react-query"
-import { localStorageKeys } from "@/features/auth/types"
+import { ME_QUERY_KEY } from "@/shared/config/auth.config"
+import { clearAccessToken } from "@/shared/lib/auth/session"
 
-type ApiError = Error & { status?: number }
+type ApiError = Error & { status?: number; sessionIsCurrent?: boolean }
 
-export const createQueryClient = () =>
-  new QueryClient({
+export const createQueryClient = () => {
+  const cache = new QueryClient({
     defaultOptions: {
       queries: {
         refetchOnWindowFocus: false,
@@ -15,22 +16,17 @@ export const createQueryClient = () =>
       },
     },
     queryCache: new QueryCache({
-      onError: (error: ApiError, query) => {
-        const queryKey = query.queryKey
-
-        // Обработка ошибки /me — чистим сессию
-        if (error?.status === 401) {
-          localStorage.removeItem(localStorageKeys.accessToken)
-          window.dispatchEvent(new Event("auth-changed"))
-          // queryClient.removeQueries({ queryKey: ["me"] })
+      onError: (error: ApiError) => {
+        // A late response from a previous session must not erase a newer login.
+        if (error.status === 401 && error.sessionIsCurrent !== false) {
+          clearAccessToken()
+          cache.setQueryData(ME_QUERY_KEY, null)
         }
-
-        // Сюда можно добавлять другие кейсы
-        // if (queryKey[0] === "profile") { ... }
-        // if (queryKey[0] === "feed") { ... }
       },
     }),
   })
+  return cache
+}
 
 // Existing browser-side mutations share this instance. Never reuse it for SSR:
 // initialData from one request could otherwise leak into another page render.

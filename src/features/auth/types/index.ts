@@ -1,9 +1,6 @@
 import { components } from "@/shared/api/schema"
 
-export const localStorageKeys = {
-  accessToken: "accessToken",
-  recoveryEmail: " recoveryEmail",
-}
+export { authStorageKeys as localStorageKeys } from "@/shared/config/auth.config"
 
 export type LoginRequestPayload = components["schemas"]["LoginDTO"]
 export type LoginResponse = components["schemas"]["LoginResponseDto"]

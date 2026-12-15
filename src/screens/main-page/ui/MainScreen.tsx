@@ -9,6 +9,7 @@ import { queryClient } from "@/shared/api/query-client"
 import s from "./MainScreen.module.css"
 import type { PostItem, UsersCountResponse } from "@/entities/post/model/post.types"
 import { PostCard } from "@/entities/post/ui"
+import { FollowingFeed } from "@/widgets/following-feed/ui/FollowingFeed"
 
 type MainScreenProps = {
   totalUsers: UsersCountResponse
@@ -18,7 +19,7 @@ type MainScreenProps = {
 function MainContent({ totalUsers, serverPosts }: MainScreenProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { data: currentUser } = useMeQuery()
+  const { data: currentUser, isLoading: isAuthLoading } = useMeQuery()
 
   const postId = searchParams.get("postId")
 
@@ -55,6 +56,27 @@ function MainContent({ totalUsers, serverPosts }: MainScreenProps) {
 
   const digits = String(totalUsers.totalCount).padStart(6, "0").split("")
 
+  const modal = postId && (
+    <PostModal
+      postId={postId}
+      isOpen
+      onClose={handleCloseModal}
+      currentUser={currentUser}
+      initialPost={initialPost}
+      onEditSuccess={handlePostChanged}
+      onDeleteSuccess={handlePostChanged}
+    />
+  )
+
+  if (isAuthLoading) return <p role="status">Loading feed...</p>
+  if (currentUser?.userId)
+    return (
+      <>
+        <FollowingFeed viewerId={currentUser.userId} onPostClick={handlePostClick} />
+        {modal}
+      </>
+    )
+
   return (
     <div className={s.wrapper}>
       <div className={s.head}>
@@ -81,17 +103,7 @@ function MainContent({ totalUsers, serverPosts }: MainScreenProps) {
         ))}
       </div>
 
-      {postId && (
-        <PostModal
-          postId={postId}
-          isOpen={!!postId}
-          onClose={handleCloseModal}
-          currentUser={currentUser}
-          initialPost={initialPost}
-          onEditSuccess={handlePostChanged}
-          onDeleteSuccess={handlePostChanged}
-        />
-      )}
+      {modal}
     </div>
   )
 }
