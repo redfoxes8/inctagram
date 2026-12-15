@@ -10,7 +10,6 @@
   padding-top: var(--header-height);
   padding-right: max(var(--app-shell-left), var(--app-page-gutter));
   padding-left: var(--app-main-left);
-
   display: flex;
   flex-direction: column;
   height: auto;
@@ -34,4 +33,11 @@
   max-width: var(--app-main-max-width) !important;
   margin-left: auto !important;
   margin-right: auto !important;
+}
+
+@media (width <= 768px) {
+  .userMain {
+    padding-inline: var(--app-page-gutter-mobile);
+    padding-bottom: 76px;
+  }
 }

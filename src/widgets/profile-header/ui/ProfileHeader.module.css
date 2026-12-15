@@ -17,7 +17,7 @@
   height: 204px;
   border-radius: 50%;
   overflow: hidden;
-  background: #f0f0f0;
+  background: var(--dark-300);
 }
 
 .avatarImage {
@@ -32,7 +32,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f0f0f0;
+  background: var(--dark-300);
 }
 
 .avatarFallback svg {
@@ -90,7 +90,7 @@
 .statisticsBlock {
   display: flex;
   flex-wrap: wrap;
-  gap: 48px;
+  gap: 80px;
   margin-bottom: 24px;
 }
 
@@ -107,6 +107,11 @@
 
 .mobileUserName {
   display: none;
+}
+
+.followAction button {
+  min-height: 36px;
+  line-height: 24px;
 }
 
 @media (width <= 1024px) {
@@ -126,8 +131,9 @@
 
 @media (width <= 768px) {
   .container {
-    gap: 16px;
-    padding: 0 16px;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 20px 24px;
   }
 
   .avatarRoot {
@@ -135,47 +141,54 @@
     height: 72px;
   }
 
+  .userBlock,
+  .userInfo,
   .user {
+    display: contents;
+  }
+
+  .userNameBlock {
     display: none;
   }
 
   .mobileUserName {
     display: block;
-    margin-top: 8px;
-    text-align: center;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: -12px;
+    text-align: left;
+    overflow-wrap: anywhere;
   }
 
   .statisticsBlock {
-    gap: 20px;
-    margin-bottom: 12px;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    margin: 18px 0 0;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: nowrap;
   }
 
-  .stat {
-    font-size: 14px;
+  .stat span {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .followAction,
+  .user > button,
+  .aboutMe {
+    grid-column: 1 / -1;
+  }
+
+  .followAction button,
+  .user > button {
+    width: 100%;
+    min-height: 48px;
   }
 
   .aboutMe {
     font-size: 14px;
-    line-height: 20px;
-  }
-}
-
-@media (width <= 480px) {
-  .container {
-    gap: 12px;
-    padding: 0 12px;
-  }
-
-  .avatarRoot {
-    width: 56px;
-    height: 56px;
-  }
-
-  .statisticsBlock {
-    gap: 12px;
-  }
-
-  .stat {
-    font-size: 12px;
+    line-height: 24px;
   }
 }

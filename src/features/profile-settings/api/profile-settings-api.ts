@@ -4,7 +4,7 @@ import { client } from "@/shared/api/client"
 import type { SchemaGetProfileResponseDto, SchemaUpdateProfileDto } from "@/shared/api/schema"
 import { useRouter } from "next/navigation"
 
-const PROFILE_QUERY_KEY = "profile"
+import { getProfileQueryKey } from "@/entities/user/model/query-keys"
 export const SERVER_ERROR_MESSAGE = "Error! Server is not available!"
 
 export class ProfileSettingsApiError extends Error {
@@ -17,7 +17,7 @@ export class ProfileSettingsApiError extends Error {
   }
 }
 
-export const getProfileSettingsQueryKey = (userId?: string | null) => [PROFILE_QUERY_KEY, userId] as const
+export const getProfileSettingsQueryKey = getProfileQueryKey
 
 const getProfile = async (userId: string): Promise<SchemaGetProfileResponseDto> => {
   const { data, error } = await client.GET("/api/v1/profile/{userId}", {

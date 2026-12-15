@@ -3,6 +3,7 @@
 import { client } from "@/shared/api/client"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
+import { nextCursor } from "@/shared/lib/pagination/cursor"
 
 type UseFeedPostsParams = {
   pageSize?: number
@@ -25,20 +26,21 @@ function handleFeedError(status?: number): never {
 export function useFeedPosts({ pageSize = 8, enabled = true, userId }: UseFeedPostsParams) {
   return useInfiniteQuery({
     queryKey: ["posts", { userId, pageSize }],
-    queryFn: async ({ pageParam }) => {
+    queryFn: async ({ pageParam, signal }) => {
       const commonQuery = {
         cursor: pageParam as string | undefined,
         pageSize,
       }
 
       const res = await client.GET("/api/v1/users/{userId}/posts", {
+        signal,
         params: {
           path: { userId },
           query: commonQuery,
         },
       })
 
-      if (res.error) {
+      if (res.error || !res.data) {
         handleFeedError(res.response?.status)
       }
 
@@ -49,12 +51,8 @@ export function useFeedPosts({ pageSize = 8, enabled = true, userId }: UseFeedPo
       }
     },
     initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) => {
-      if (lastPage.hasMore && lastPage.nextCursor) {
-        return lastPage.nextCursor
-      }
-      return undefined
-    },
+    getNextPageParam: (lastPage, _pages, _param, params) =>
+      lastPage.hasMore ? nextCursor(lastPage.nextCursor, params) : undefined,
     enabled: enabled && Boolean(userId),
     staleTime: 60 * 1000,
   })

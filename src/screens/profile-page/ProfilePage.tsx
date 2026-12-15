@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useEffect } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { ProfileHeader } from "@/widgets/profile-header"
 import { PostFeed } from "@/widgets/post-feed"
@@ -33,10 +33,16 @@ export const ProfilePage = ({
 
   const { data: me } = useMeQuery()
 
-  const { data: profile } = useProfileQuery({
+  const profileQuery = useProfileQuery({
     userId: propUserId,
     initialData: serverProfile,
   })
+
+  const { data: profile, refetch } = profileQuery
+  // A server-rendered guest profile has no follow state. Refresh when auth resolves.
+  useEffect(() => {
+    if (me?.userId) void refetch()
+  }, [me?.userId, refetch])
 
   const isOwner = Boolean(me?.userId && propUserId && me.userId === propUserId)
 
@@ -80,6 +86,14 @@ export const ProfilePage = ({
 
   return (
     <div className={s.container}>
+      {profileQuery.isError && (
+        <div role="alert">
+          <p>Could not refresh profile.</p>
+          <button type="button" disabled={profileQuery.isFetching} onClick={() => void refetch()}>
+            Retry
+          </button>
+        </div>
+      )}
       <ProfileHeader user={profile} isOwner={isOwner} />
       <PostFeed userId={propUserId} isOwner={isOwner} pageSize={8} handlePostClick={handlePostClick} />
 

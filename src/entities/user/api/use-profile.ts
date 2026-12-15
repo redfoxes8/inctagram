@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { client } from "@/shared/api/client"
 import { ProfileResponse } from "../model/profile.type"
-import { getProfileSettingsQueryKey } from "@/features/profile-settings/api/profile-settings-api"
+import { getProfileQueryKey } from "@/entities/user/model/query-keys"
 
 interface UseProfileQueryOptions {
   userId: string
@@ -10,12 +10,13 @@ interface UseProfileQueryOptions {
 
 export const useProfileQuery = ({ userId, initialData }: UseProfileQueryOptions) => {
   return useQuery<ProfileResponse>({
-    queryKey: getProfileSettingsQueryKey(userId),
-    queryFn: async () => {
+    queryKey: getProfileQueryKey(userId),
+    queryFn: async ({ signal }) => {
       const { data, error } = await client.GET("/api/v1/profile/{userId}", {
         params: {
           path: { userId },
         },
+        signal,
       })
 
       if (error || !data) {
