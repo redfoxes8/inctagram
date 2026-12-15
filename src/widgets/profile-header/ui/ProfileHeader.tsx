@@ -1,7 +1,8 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import Link from "next/link"
+import { FollowButton } from "@/features/follow-user/ui/FollowButton"
+import { useMeQuery } from "@/features/auth/api/use-me"
 import * as Avatar from "@radix-ui/react-avatar"
 import clsx from "clsx"
 
@@ -18,6 +19,7 @@ type ProfileHeaderProps = {
 
 export const ProfileHeader = ({ user, isOwner }: ProfileHeaderProps) => {
   const router = useRouter()
+  const { data: me } = useMeQuery()
 
   const stats = {
     following: user.followingCount ?? 0,
@@ -40,9 +42,7 @@ export const ProfileHeader = ({ user, isOwner }: ProfileHeaderProps) => {
           </Avatar.Fallback>
         </Avatar.Root>
 
-        <Link href={`/@${user.username}`} className={clsx(s.mobileUserName, "bold_text_16")}>
-          {user.username}
-        </Link>
+        <span className={clsx(s.mobileUserName, "bold_text_16")}>{user.username}</span>
       </div>
 
       <div className={s.userInfo}>
@@ -50,11 +50,18 @@ export const ProfileHeader = ({ user, isOwner }: ProfileHeaderProps) => {
           <div className={s.userNameBlock}>
             <h1 className="h1">{user.username}</h1>
 
-            <div className={s.verifiedBadge}>
-              <Icon name="done-all-outline" className={s.verifiedIcon} />
-            </div>
+            {user.accountType === "BUSINESS" && (
+              <div className={s.verifiedBadge}>
+                <Icon name="done-all-outline" className={s.verifiedIcon} />
+              </div>
+            )}
           </div>
 
+          {me && !isOwner && typeof user.isFollowing === "boolean" && (
+            <div className={s.followAction}>
+              <FollowButton userId={user.id} isFollowing={user.isFollowing} />
+            </div>
+          )}
           {isOwner && (
             <Button type="button" variant="secondary" className="h3" onClick={handleSettingsClick}>
               Profile Settings

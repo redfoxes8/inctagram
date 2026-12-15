@@ -153,6 +153,7 @@ export const Sidebar = ({ className = "", onLogout, onCreateClick, currentUserId
         <Link
           href={item.disabled ? "#" : item.href}
           prefetch={!item.disabled}
+          aria-label={item.label}
           aria-disabled={item.disabled}
           aria-current={isItemActive ? "page" : undefined}
           tabIndex={item.disabled ? -1 : 0}

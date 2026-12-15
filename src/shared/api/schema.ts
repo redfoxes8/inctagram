@@ -294,6 +294,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/v1/users/search": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Search public profiles by username
+     * @description Matches full usernames and literal substrings regardless of case. Results are ordered by username. Use userId to open the public profile and its posts.
+     */
+    get: operations["search"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/v1/users/me": {
     parameters: {
       query?: never
@@ -360,7 +380,7 @@ export interface paths {
     }
     /**
      * Get public profile
-     * @description Retrieves public profile details of a user, along with the posts count.
+     * @description Returns a public profile with post and follow counts. A valid bearer token also adds isFollowing.
      */
     get: operations["getProfile"]
     put?: never
@@ -446,6 +466,70 @@ export interface paths {
      * @description Deletes user profile avatar and triggers S3 file deletion.
      */
     delete: operations["deleteAvatar"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/v1/users/{userId}/follow": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Follow a user
+     * @description An existing follow is retained on retry. A new follow requires a target who is not blocked.
+     */
+    put: operations["follow"]
+    post?: never
+    /**
+     * Unfollow a user
+     * @description Repeated requests return the final state. The target may be blocked.
+     */
+    delete: operations["unfollow"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/v1/users/me/following": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List accounts followed by the current user
+     * @description Ordered by newest follow.
+     */
+    get: operations["following"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/v1/users/me/followers": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List followers of the current user
+     * @description Ordered by newest follow.
+     */
+    get: operations["followers"]
+    put?: never
+    post?: never
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -572,6 +656,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/api/v1/posts/following-feed": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get posts by accounts followed by the viewer
+     * @description Orders posts from newest to oldest across all followed authors. Use the returned cursor for the next page. Follow and unfollow use the existing user routes.
+     */
+    get: operations["getFollowingFeed"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/api/v1/posts/{postId}": {
     parameters: {
       query?: never
@@ -581,7 +685,7 @@ export interface paths {
     }
     /**
      * Get post by ID
-     * @description Retrieves a single post by its identifier.
+     * @description Returns a post with its visible like count. A valid bearer token also adds isLiked.
      */
     get: operations["getPostById"]
     put?: never
@@ -609,7 +713,7 @@ export interface paths {
     }
     /**
      * Get latest posts
-     * @description Returns latest posts through Post-MS.
+     * @description Returns latest posts with visible like counts. A valid bearer token also adds isLiked.
      */
     get: operations["getLatestPosts"]
     put?: never
@@ -629,12 +733,75 @@ export interface paths {
     }
     /**
      * Get user posts
-     * @description Returns posts of a specific user with cursor-based pagination.
+     * @description Returns posts with visible like counts and cursor-based pagination. A valid token adds isLiked.
      */
     get: operations["getUserPosts"]
     put?: never
     post?: never
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/v1/posts/{postId}/comments": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List comments and replies
+     * @description The viewer’s entries appear first. Each group is newest first. Hidden authors are excluded from items and commentsCount.
+     */
+    get: operations["list"]
+    put?: never
+    /** Publish a comment or a reply on a post */
+    post: operations["create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/v1/posts/{postId}/like": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Like a post
+     * @description Repeating the operation returns the final like state.
+     */
+    put: operations["likePost"]
+    post?: never
+    /**
+     * Remove a post like
+     * @description Repeating the operation returns the final like state.
+     */
+    delete: operations["unlikePost"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/api/v1/posts/{postId}/comments/{commentId}/like": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Like a visible comment on this post */
+    put: operations["likeComment"]
+    post?: never
+    /** Remove a like from a visible comment on this post */
+    delete: operations["unlikeComment"]
     options?: never
     head?: never
     patch?: never
@@ -945,6 +1112,18 @@ export interface components {
        */
       redirectUri?: string
     }
+    ProfileSearchItemDto: {
+      /** Format: uuid */
+      userId: string
+      /** @example cool_user */
+      username: string
+      avatarUrl: string | null
+    }
+    SearchProfilesResponseDto: {
+      items: components["schemas"]["ProfileSearchItemDto"][]
+      /** @description Null on the last or empty page */
+      nextCursor: string | null
+    }
     UserMeResponseDto: {
       /**
        * @description Profile user identifier
@@ -1025,15 +1204,17 @@ export interface components {
        */
       avatarUrl?: string | null
       /**
-       * @description Number of followers (Follow MS is not implemented yet)
+       * @description Number of followers whose accounts are not deleted
        * @example 0
        */
       followersCount: number
       /**
-       * @description Number of accounts followed (Follow MS is not implemented yet)
+       * @description Number of followed accounts that are not deleted
        * @example 0
        */
       followingCount: number
+      /** @description Whether the authenticated viewer follows this user. Omitted for guests. */
+      isFollowing?: boolean
       /**
        * @description Number of posts
        * @example 42
@@ -1131,6 +1312,33 @@ export interface components {
        */
       avatarUrl: string
     }
+    FollowCountsDto: {
+      /** Format: uuid */
+      userId: string
+      /** @description Number of followers with an existing, non-deleted account */
+      followersCount: number
+      /** @description Number of followed accounts that are not deleted */
+      followingCount: number
+    }
+    SetFollowResponseDto: {
+      isFollowing: boolean
+      actor: components["schemas"]["FollowCountsDto"]
+      target: components["schemas"]["FollowCountsDto"]
+    }
+    FollowListItemDto: {
+      /** Format: uuid */
+      userId: string
+      /** @description Null for an account without a profile */
+      username: string | null
+      avatarUrl: string | null
+      /** Format: date-time */
+      followedAt: string
+    }
+    FollowPageResponseDto: {
+      items: components["schemas"]["FollowListItemDto"][]
+      /** @description Null on the last or empty page */
+      nextCursor: string | null
+    }
     SessionViewModel: {
       /**
        * @description IP address of the device
@@ -1177,7 +1385,7 @@ export interface components {
       /** @example 0 */
       order: number
     }
-    PostResponseDto: {
+    PostWriteResponseDto: {
       /** @example post-id */
       id: string
       /** @example user-id */
@@ -1191,7 +1399,7 @@ export interface components {
       updatedAt: string
     }
     CreatePostResponseDto: {
-      post: components["schemas"]["PostResponseDto"]
+      post: components["schemas"]["PostWriteResponseDto"]
     }
     GeneratePostImageUploadUrlDto: {
       /**
@@ -1230,6 +1438,26 @@ export interface components {
        */
       fileId: string
     }
+    PostResponseDto: {
+      /** @example post-id */
+      id: string
+      /** @example user-id */
+      ownerId: string
+      /** @example My first Inctagram post */
+      description: string
+      images: components["schemas"]["PostImageResponseDto"][]
+      /** @example 2026-05-12T10:00:00.000Z */
+      createdAt: string
+      /** @example 2026-05-12T10:00:00.000Z */
+      updatedAt: string
+      /**
+       * @description Number of visible likes
+       * @example 3
+       */
+      likesCount: number
+      /** @description Whether the authenticated viewer liked this post */
+      isLiked?: boolean
+    }
     GetFeedResponseDto: {
       posts: components["schemas"]["PostResponseDto"][]
       /**
@@ -1240,6 +1468,42 @@ export interface components {
       /** @example true */
       hasMore: boolean
     }
+    FollowingFeedAuthorDto: {
+      /** Format: uuid */
+      userId: string
+      username: string | null
+      avatarUrl: string | null
+    }
+    FollowingFeedPostDto: {
+      /** @example post-id */
+      id: string
+      /** @example user-id */
+      ownerId: string
+      /** @example My first Inctagram post */
+      description: string
+      images: components["schemas"]["PostImageResponseDto"][]
+      /** @example 2026-05-12T10:00:00.000Z */
+      createdAt: string
+      /** @example 2026-05-12T10:00:00.000Z */
+      updatedAt: string
+      author: components["schemas"]["FollowingFeedAuthorDto"]
+      /** @description Number of visible comments and replies */
+      commentsCount: number
+      /** @description Number of visible likes */
+      likesCount: number
+      /** @description Whether the viewer likes the post */
+      isLiked: boolean
+      /**
+       * @description Follow state used to load this page
+       * @example true
+       */
+      isFollowing: boolean
+    }
+    FollowingFeedResponseDto: {
+      posts: components["schemas"]["FollowingFeedPostDto"][]
+      nextCursor: string | null
+      hasMore: boolean
+    }
     FileDataViewType: {
       id: string
       fileId: string
@@ -1247,6 +1511,13 @@ export interface components {
       order: number
     }
     PostViewType: {
+      /**
+       * @description Number of visible likes
+       * @example 3
+       */
+      likesCount: number
+      /** @description Whether the authenticated viewer liked this item */
+      isLiked?: boolean
       /**
        * @description Post identifier
        * @example 5f7b9c8e-1d1d-4d1d-9d1d-5f7b9c8e1d1d
@@ -1287,6 +1558,54 @@ export interface components {
     }
     UpdatePostDto: {
       description: string
+    }
+    CreatePostCommentDto: {
+      text: string
+      /**
+       * Format: uuid
+       * @description Visible parent on this post
+       */
+      parentCommentId?: string | null
+    }
+    CommentAuthorDto: {
+      /** Format: uuid */
+      userId: string
+      username: string | null
+      avatarUrl: string | null
+    }
+    PostCommentDto: {
+      /**
+       * @description Number of visible likes
+       * @example 3
+       */
+      likesCount: number
+      /** @description Whether the authenticated user likes this item */
+      isLiked: boolean
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      postId: string
+      /** Format: uuid */
+      parentCommentId: string | null
+      text: string
+      /** Format: date-time */
+      createdAt: string
+      author: components["schemas"]["CommentAuthorDto"]
+    }
+    PostCommentPageDto: {
+      items: components["schemas"]["PostCommentDto"][]
+      /** @description Visible comments and replies across all pages */
+      commentsCount: number
+      nextCursor: string | null
+    }
+    LikeStateDto: {
+      /**
+       * @description Number of visible likes
+       * @example 3
+       */
+      likesCount: number
+      /** @description Whether the authenticated user likes this item */
+      isLiked: boolean
     }
     GetFileStatusBatchRequestDto: {
       fileIds: string[]
@@ -1582,6 +1901,8 @@ export type SchemaLoginResponseDto = components["schemas"]["LoginResponseDto"]
 export type SchemaPasswordRecoveryDto = components["schemas"]["PasswordRecoveryDto"]
 export type SchemaChangePasswordDto = components["schemas"]["ChangePasswordDTO"]
 export type SchemaGoogleLoginDto = components["schemas"]["GoogleLoginDto"]
+export type SchemaProfileSearchItemDto = components["schemas"]["ProfileSearchItemDto"]
+export type SchemaSearchProfilesResponseDto = components["schemas"]["SearchProfilesResponseDto"]
 export type SchemaUserMeResponseDto = components["schemas"]["UserMeResponseDto"]
 export type SchemaGetProfileResponseDto = components["schemas"]["GetProfileResponseDto"]
 export type SchemaUpdateProfileDto = components["schemas"]["UpdateProfileDto"]
@@ -1590,17 +1911,30 @@ export type SchemaUploadFieldDto = components["schemas"]["UploadFieldDto"]
 export type SchemaGetAvatarUploadUrlResponseDto = components["schemas"]["GetAvatarUploadUrlResponseDto"]
 export type SchemaConfirmAvatarRequestDto = components["schemas"]["ConfirmAvatarRequestDto"]
 export type SchemaConfirmAvatarResponseDto = components["schemas"]["ConfirmAvatarResponseDto"]
+export type SchemaFollowCountsDto = components["schemas"]["FollowCountsDto"]
+export type SchemaSetFollowResponseDto = components["schemas"]["SetFollowResponseDto"]
+export type SchemaFollowListItemDto = components["schemas"]["FollowListItemDto"]
+export type SchemaFollowPageResponseDto = components["schemas"]["FollowPageResponseDto"]
 export type SchemaSessionViewModel = components["schemas"]["SessionViewModel"]
 export type SchemaCreatePostDto = components["schemas"]["CreatePostDto"]
 export type SchemaPostImageResponseDto = components["schemas"]["PostImageResponseDto"]
-export type SchemaPostResponseDto = components["schemas"]["PostResponseDto"]
+export type SchemaPostWriteResponseDto = components["schemas"]["PostWriteResponseDto"]
 export type SchemaCreatePostResponseDto = components["schemas"]["CreatePostResponseDto"]
 export type SchemaGeneratePostImageUploadUrlDto = components["schemas"]["GeneratePostImageUploadUrlDto"]
 export type SchemaGeneratePostImageUploadUrlResponseDto = components["schemas"]["GeneratePostImageUploadUrlResponseDto"]
+export type SchemaPostResponseDto = components["schemas"]["PostResponseDto"]
 export type SchemaGetFeedResponseDto = components["schemas"]["GetFeedResponseDto"]
+export type SchemaFollowingFeedAuthorDto = components["schemas"]["FollowingFeedAuthorDto"]
+export type SchemaFollowingFeedPostDto = components["schemas"]["FollowingFeedPostDto"]
+export type SchemaFollowingFeedResponseDto = components["schemas"]["FollowingFeedResponseDto"]
 export type SchemaFileDataViewType = components["schemas"]["FileDataViewType"]
 export type SchemaPostViewType = components["schemas"]["PostViewType"]
 export type SchemaUpdatePostDto = components["schemas"]["UpdatePostDto"]
+export type SchemaCreatePostCommentDto = components["schemas"]["CreatePostCommentDto"]
+export type SchemaCommentAuthorDto = components["schemas"]["CommentAuthorDto"]
+export type SchemaPostCommentDto = components["schemas"]["PostCommentDto"]
+export type SchemaPostCommentPageDto = components["schemas"]["PostCommentPageDto"]
+export type SchemaLikeStateDto = components["schemas"]["LikeStateDto"]
 export type SchemaGetFileStatusBatchRequestDto = components["schemas"]["GetFileStatusBatchRequestDto"]
 export type SchemaGetFileStatusBatchResponseDto = components["schemas"]["GetFileStatusBatchResponseDto"]
 export type SchemaAvailablePaymentProductResponseDto = components["schemas"]["AvailablePaymentProductResponseDto"]
@@ -2211,6 +2545,60 @@ export interface operations {
       }
     }
   }
+  search: {
+    parameters: {
+      query: {
+        username: string
+        pageSize?: number
+        /** @description Cursor from the previous page for the same username query */
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["SearchProfilesResponseDto"]
+        }
+      }
+      /** @description Invalid search query or cursor */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Validation failed"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
   getMe: {
     parameters: {
       query?: never
@@ -2352,6 +2740,21 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["GetProfileResponseDto"]
+        }
+      }
+      /** @description Invalid bearer credentials if supplied */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
         }
       }
       /** @description Profile not found */
@@ -2647,6 +3050,259 @@ export interface operations {
            * @example {
            *       "statusCode": 404,
            *       "message": "Profile not found"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  follow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["SetFollowResponseDto"]
+        }
+      }
+      /** @description Invalid target or self-follow */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Validation failed"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Target is blocked */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 403,
+           *       "message": "Cannot follow a blocked user"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Target is unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 404,
+           *       "message": "User not found"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  unfollow: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        userId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["SetFollowResponseDto"]
+        }
+      }
+      /** @description Invalid target or self-unfollow */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Validation failed"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Target is unavailable */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 404,
+           *       "message": "User not found"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  following: {
+    parameters: {
+      query?: {
+        pageSize?: number
+        /** @description Cursor returned for the previous page of this list */
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["FollowPageResponseDto"]
+        }
+      }
+      /** @description Invalid page size or cursor */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Validation failed"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  followers: {
+    parameters: {
+      query?: {
+        pageSize?: number
+        /** @description Cursor returned for the previous page of this list */
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["FollowPageResponseDto"]
+        }
+      }
+      /** @description Invalid page size or cursor */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Validation failed"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
            *     }
            */
           "application/json": unknown
@@ -3002,6 +3658,74 @@ export interface operations {
       }
     }
   }
+  getFollowingFeed: {
+    parameters: {
+      query?: {
+        pageSize?: number
+        /** @description Opaque cursor from the previous page for this viewer */
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["FollowingFeedResponseDto"]
+        }
+      }
+      /** @description Invalid page size or cursor */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Invalid following feed request"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Post service or moderation unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 503,
+           *       "message": "Service unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
   getPostById: {
     parameters: {
       query?: never
@@ -3021,6 +3745,21 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["PostResponseDto"]
+        }
+      }
+      /** @description Invalid bearer credentials if supplied */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
         }
       }
       /** @description Post not found */
@@ -3244,6 +3983,21 @@ export interface operations {
           "application/json": components["schemas"]["PostViewType"][]
         }
       }
+      /** @description Invalid bearer credentials if supplied */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
       /** @description Post service unavailable */
       503: {
         headers: {
@@ -3287,6 +4041,21 @@ export interface operations {
           "application/json": components["schemas"]["GetFeedResponseDto"]
         }
       }
+      /** @description Invalid bearer credentials if supplied */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
       /** @description User not found */
       404: {
         headers: {
@@ -3312,6 +4081,577 @@ export interface operations {
            * @example {
            *       "statusCode": 503,
            *       "message": "Service unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  list: {
+    parameters: {
+      query?: {
+        pageSize?: number
+        /** @description Opaque cursor for this post and viewer */
+        cursor?: string
+      }
+      header?: never
+      path: {
+        postId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PostCommentPageDto"]
+        }
+      }
+      /** @description Invalid page or cursor */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Invalid comment cursor"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Post not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 404,
+           *       "message": "Post not found"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Service unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 503,
+           *       "message": "Comment moderation unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        postId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreatePostCommentDto"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PostCommentDto"]
+        }
+      }
+      /** @description Invalid text or parent */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Reply requires a visible parent on the same post"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Comment author unavailable */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 403,
+           *       "message": "Comment author unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Post not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 404,
+           *       "message": "Post not found"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Service unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 503,
+           *       "message": "Comment moderation unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  likePost: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        postId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["LikeStateDto"]
+        }
+      }
+      /** @description Invalid like target */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Validation failed"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Like author unavailable */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 403,
+           *       "message": "Like author unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Like target not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 404,
+           *       "message": "Not found"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Service unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 503,
+           *       "message": "Like moderation unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  unlikePost: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        postId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["LikeStateDto"]
+        }
+      }
+      /** @description Invalid like target */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Validation failed"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Like author unavailable */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 403,
+           *       "message": "Like author unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Like target not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 404,
+           *       "message": "Not found"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Service unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 503,
+           *       "message": "Like moderation unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  likeComment: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        postId: string
+        commentId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["LikeStateDto"]
+        }
+      }
+      /** @description Invalid like target */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Validation failed"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Like author unavailable */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 403,
+           *       "message": "Like author unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Like target not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 404,
+           *       "message": "Not found"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Service unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 503,
+           *       "message": "Like moderation unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+    }
+  }
+  unlikeComment: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        postId: string
+        commentId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["LikeStateDto"]
+        }
+      }
+      /** @description Invalid like target */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 400,
+           *       "message": "Validation failed"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 401,
+           *       "message": "Unauthorized"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Like author unavailable */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 403,
+           *       "message": "Like author unavailable"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Like target not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 404,
+           *       "message": "Not found"
+           *     }
+           */
+          "application/json": unknown
+        }
+      }
+      /** @description Service unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "statusCode": 503,
+           *       "message": "Like moderation unavailable"
            *     }
            */
           "application/json": unknown

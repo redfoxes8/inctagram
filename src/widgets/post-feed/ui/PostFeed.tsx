@@ -1,6 +1,8 @@
 "use client"
 
 import { useMemo } from "react"
+import { Button } from "@/shared/ui"
+import { uniqueBy } from "@/shared/lib/pagination/cursor"
 import { useFeedPosts } from "@/entities/post/api/use-feed-posts"
 import { Spinner } from "@radix-ui/themes"
 import { useInfiniteScroll } from "@/shared/lib/hooks"
@@ -24,23 +26,31 @@ export const PostFeed = ({ userId, isOwner, pageSize = 8, handlePostClick }: Pos
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = feedQuery
 
   const { ref } = useInfiniteScroll({
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    fetchNextPage: () => {
+      if (!feedQuery.isFetching) void fetchNextPage({ cancelRefetch: false })
+    },
+    hasNextPage: hasNextPage && !isError,
+    isFetchingNextPage: feedQuery.isFetching,
     rootMargin: "0px 0px 30px 0px",
     threshold: 0.1,
   })
 
-  const posts = useMemo(() => data?.pages.flatMap((page) => page.posts ?? []) ?? [], [data?.pages])
+  const posts = useMemo(
+    () => uniqueBy(data?.pages.flatMap((page) => page.posts ?? []) ?? [], (post) => post.id),
+    [data?.pages],
+  )
 
   if (isLoading) {
     return <PostFeedSkeleton count={8} />
   }
 
-  if (isError) {
+  if (isError && !data) {
     return (
       <div className={s.error}>
         <p className="h3">Failed to load posts</p>
+        <Button type="button" disabled={feedQuery.isFetching} onClick={() => void feedQuery.refetch()}>
+          Retry
+        </Button>
       </div>
     )
   }
@@ -68,6 +78,31 @@ export const PostFeed = ({ userId, isOwner, pageSize = 8, handlePostClick }: Pos
         ))}
       </div>
 
+      {isError && (
+        <div role="alert">
+          <p>Failed to load posts.</p>
+          <Button
+            type="button"
+            disabled={feedQuery.isFetching}
+            onClick={() => {
+              if (feedQuery.isFetchNextPageError) void fetchNextPage({ cancelRefetch: false })
+              else void feedQuery.refetch()
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+      {hasNextPage && !isError && (
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={feedQuery.isFetching}
+          onClick={() => void fetchNextPage({ cancelRefetch: false })}
+        >
+          Load more publications
+        </Button>
+      )}
       <div ref={ref} className={s.loadingTrigger}>
         {isFetchingNextPage && (
           <div className={s.loadingMore}>
@@ -86,7 +121,7 @@ export const PostFeed = ({ userId, isOwner, pageSize = 8, handlePostClick }: Pos
 
 function PostFeedSkeleton({ count }: { count: number }) {
   return (
-    <div className={s.gridContainer}>
+    <div className={`${s.gridContainer} ${s.skeletonGrid}`}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className={s.skeleton} />
       ))}

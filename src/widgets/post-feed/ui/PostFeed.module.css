@@ -1,15 +1,16 @@
 .feed {
-  margin-top: 20px;
+  margin-top: 48px;
   width: 100%;
 }
 
 .gridContainer {
-  margin-top: 54px;
+  margin-top: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 3px;
   width: 100%;
 }
+
 .skeleton {
   aspect-ratio: 1;
   background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
@@ -19,10 +20,14 @@
 }
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
+  0% {
+    background-position: -200% 0;
+  }
 
+  100% {
+    background-position: 200% 0;
+  }
+}
 
 @media (width >= 768px) {
   .gridContainer {
@@ -37,7 +42,11 @@
   }
 
   .feed {
-    margin-top: 20px;
+    margin-top: 48px;
     width: 100%;
   }
+}
+
+.skeletonGrid {
+  margin-top: 48px;
 }
