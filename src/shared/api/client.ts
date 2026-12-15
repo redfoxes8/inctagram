@@ -1,6 +1,6 @@
 import createClient, { Middleware } from "openapi-fetch"
 import { paths } from "@/shared/api/schema"
-import { localStorageKeys } from "@/features/auth/types"
+import { getAccessToken } from "@/shared/lib/auth/session"
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
 
@@ -18,7 +18,7 @@ const authMiddleware: Middleware = {
       credentials: "include",
     })
 
-    const accessToken = localStorage.getItem(localStorageKeys.accessToken)
+    const accessToken = getAccessToken()
 
     if (accessToken) {
       authenticatedRequest.headers.set("Authorization", `Bearer ${accessToken}`)

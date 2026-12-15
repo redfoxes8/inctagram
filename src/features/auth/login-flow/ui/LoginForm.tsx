@@ -49,7 +49,13 @@ export function LoginForm({ variant = "user" }: { variant?: "user" | "superadmin
         await userLogin(data)
       }
     } catch (error) {
-      setServerError(isSuperadmin ? getSuperadminLoginErrorMessage(error) : "Unauthorized")
+      setServerError(
+        isSuperadmin
+          ? getSuperadminLoginErrorMessage(error)
+          : error instanceof Error
+            ? error.message
+            : "Could not sign in. Please try again.",
+      )
     }
   }
 
@@ -173,7 +179,7 @@ export function LoginForm({ variant = "user" }: { variant?: "user" | "superadmin
       </div>
       <div className={s.button_group}>
         {serverError && (
-          <span role={isSuperadmin ? "alert" : undefined} className={isSuperadmin ? s.error : undefined}>
+          <span role="alert" className={isSuperadmin ? s.error : undefined}>
             {serverError}
           </span>
         )}

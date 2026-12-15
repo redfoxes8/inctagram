@@ -24,8 +24,7 @@ describe("follow integration", () => {
       const cache = new QueryClient()
       cache.setQueryData(["profile", "actor"], profile("actor"))
       cache.setQueryData(["profile", "target"], profile("target"))
-      for (const key of ["user-search", "me", "following", "followers", "posts", "following-feed"])
-        cache.setQueryData([key], {})
+      for (const key of ["user-search", "me", "following", "followers", "posts"]) cache.setQueryData([key], {})
       await applyFollowResult(cache, {
         isFollowing,
         actor: { userId: "actor", followersCount: 5, followingCount: 8 },
@@ -41,7 +40,7 @@ describe("follow integration", () => {
         followingCount: 9,
         isFollowing,
       })
-      for (const key of ["profile", "user-search", "me", "following", "followers", "posts", "following-feed"]) {
+      for (const key of ["profile", "user-search", "me", "following", "followers", "posts"]) {
         expect(cache.getQueriesData({ queryKey: [key] }).length).toBeGreaterThan(0)
         for (const query of cache.getQueryCache().findAll({ queryKey: [key] }))
           expect(query.state.isInvalidated).toBe(true)

@@ -1,10 +1,9 @@
 "use client"
 
-import { useCallback, useState } from "react"
 import { PostItem } from "@/entities/post/model/post.types"
 import { SchemaUserMeResponseDto } from "@/shared/api/schema"
 import { CommentForm } from "./CommentForm"
-import { PostActionsBar } from "./PostActionsBar"
+import { PostEngagement } from "@/features/post-engagement/ui/PostEngagement"
 import { PostDescription } from "./PostDescription"
 import { PostHeader } from "./PostHeader"
 import { PostImage } from "./PostImage"
@@ -36,48 +35,11 @@ export const PostContent = ({
   onDeleteSuccess,
   onClose,
 }: PostContentProps) => {
-  const [isLiked, setIsLiked] = useState(false)
-  const [isSaved, setIsSaved] = useState(false)
-
   const { authorName, authorAvatar } = usePostAuthor(post, currentUser, authorProfile)
   const { currentImage, currentImageIndex, hasMultipleImages, totalImages, handlePrev, handleNext, handleDotClick } =
     useImageNavigation(post.images)
 
   const maxLength = 500
-
-  const handleLike = useCallback(() => {
-    if (!currentUser) return
-    setIsLiked((prev) => !prev)
-  }, [currentUser])
-
-  const handleSend = useCallback(async () => {
-    if (!post) return
-
-    const shareUrl = post.ownerId
-      ? `${window.location.origin}/profile/${post.ownerId}?postId=${post.id}`
-      : `${window.location.origin}/?postId=${post.id}`
-
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: post.description || "Check out this post!",
-          text: post.description || "",
-          url: shareUrl,
-        })
-      } else {
-        await navigator.clipboard.writeText(shareUrl)
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name !== "AbortError") {
-        console.error("Share error:", error)
-      }
-    }
-  }, [post])
-
-  const handleSave = useCallback(() => {
-    if (!currentUser) return
-    setIsSaved((prev) => !prev)
-  }, [currentUser])
 
   return (
     <div className={s.contentWrapper}>
@@ -114,20 +76,21 @@ export const PostContent = ({
           />
         )}
 
-        <PostActionsBar
-          isLiked={isLiked}
-          isSaved={isSaved}
-          onLike={handleLike}
-          onSend={handleSend}
-          onSave={handleSave}
-          isDisabled={!currentUser}
-        />
+        {currentUser?.userId && (
+          <PostEngagement
+            postId={post.id}
+            ownerId={post.ownerId}
+            viewerId={currentUser.userId}
+            likesCount={post.likesCount}
+            isLiked={post.isLiked}
+          />
+        )}
 
         <div className={s.dateInfo}>
           <span className="small_text">{formatPostDate(post.createdAt)}</span>
         </div>
 
-        <CommentForm currentUser={currentUser} maxLength={maxLength} />
+        {!currentUser && <CommentForm currentUser={currentUser} maxLength={maxLength} />}
       </div>
     </div>
   )
