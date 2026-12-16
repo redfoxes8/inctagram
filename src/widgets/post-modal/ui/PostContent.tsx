@@ -62,11 +62,13 @@ export const PostContent = ({
           isPostOwner={isPostOwner}
           editData={editData}
           postId={post.id}
+          authorId={post.ownerId}
+          viewerId={currentUser?.userId}
           onEditSuccess={onEditSuccess}
           onDeleteSuccess={onDeleteSuccess}
         />
 
-        {post.description && (
+        {!currentUser && post.description && (
           <PostDescription
             authorName={authorName}
             authorAvatar={authorAvatar}
@@ -78,17 +80,32 @@ export const PostContent = ({
 
         {currentUser?.userId && (
           <PostEngagement
+            variant="publication"
             postId={post.id}
             ownerId={post.ownerId}
             viewerId={currentUser.userId}
             likesCount={post.likesCount}
             isLiked={post.isLiked}
-          />
+            commentsCount={post.commentsCount}
+            createdAt={post.createdAt}
+          >
+            {post.description && (
+              <PostDescription
+                authorName={authorName}
+                authorAvatar={authorAvatar}
+                description={post.description}
+                createdAt={post.createdAt}
+                formatDate={formatCommentDate}
+              />
+            )}
+          </PostEngagement>
         )}
 
-        <div className={s.dateInfo}>
-          <span className="small_text">{formatPostDate(post.createdAt)}</span>
-        </div>
+        {!currentUser && (
+          <div className={s.dateInfo}>
+            <span className="small_text">{formatPostDate(post.createdAt)}</span>
+          </div>
+        )}
 
         {!currentUser && <CommentForm currentUser={currentUser} maxLength={maxLength} />}
       </div>

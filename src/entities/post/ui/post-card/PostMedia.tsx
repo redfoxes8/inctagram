@@ -13,7 +13,7 @@ export function PostMedia({
   className,
 }: {
   images: PostImage[]
-  onOpen?: () => void
+  onOpen?: (trigger: HTMLButtonElement) => void
   className?: string
 }) {
   const [index, setIndex] = useState(0)
@@ -26,7 +26,7 @@ export function PostMedia({
         className={s.mediaOpen}
         onClick={(event) => {
           event.stopPropagation()
-          onOpen?.()
+          onOpen?.(event.currentTarget)
         }}
         aria-label="View publication"
         disabled={!onOpen}

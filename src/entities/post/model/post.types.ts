@@ -6,6 +6,8 @@ export type PostItemBase = components["schemas"]["PostViewType"]
 
 export type PostItem = PostItemBase & {
   owner?: PostOwner | null
+  /** Confirmed total from the comments endpoint, when it has been loaded. */
+  commentsCount?: number
 }
 
 export type PostItemServer = PostItemBase

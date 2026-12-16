@@ -14,11 +14,12 @@ type UsePostQueryOptions = {
 export function usePostQuery(postId?: string | null, options?: UsePostQueryOptions) {
   return useQuery<PostItem, Error>({
     queryKey: getPostQueryKey(postId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!postId) throw new Error("Post id is required")
 
       const res = await client.GET("/api/v1/posts/{postId}", {
         params: { path: { postId } },
+        signal,
       })
 
       if (res.error || !res.data) {

@@ -8,6 +8,8 @@ import { EditPostData } from "@/features/posts/edit-post/model/edit-post.types"
 import { Icon } from "@/shared/ui/Icon"
 import clsx from "clsx"
 import s from "./PostActions.module.css"
+import { toast } from "sonner"
+import { copyLink } from "@/shared/lib/utils/copy-link"
 
 type PostActionsProps = {
   postId: string
@@ -73,7 +75,16 @@ export const PostActions = ({
         </DropdownMenu.Trigger>
 
         <DropdownMenu.Portal>
-          <DropdownMenu.Content className={s.content} sideOffset={5} align={align} side="bottom">
+          <DropdownMenu.Content
+            className={s.content}
+            sideOffset={5}
+            align={align}
+            side="bottom"
+            onEscapeKeyDown={(event) => {
+              event.preventDefault()
+              setIsMenuOpen(false)
+            }}
+          >
             <DropdownMenu.Item className={clsx(s.item, "regular_text 14")} onClick={handleEdit}>
               <Icon name="edit-2-outline" className={s.itemIcon} />
               Edit Post
@@ -84,6 +95,17 @@ export const PostActions = ({
             <DropdownMenu.Item className={clsx(s.item, "regular_text 14")} onClick={handleDelete}>
               <Icon name="trash-outline" className={s.itemIcon} />
               Delete Post
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              className={s.item}
+              onSelect={() => {
+                void copyLink(`/profile/${editData.post.ownerId}?postId=${postId}`)
+                  .then(() => toast.success("Link copied"))
+                  .catch(() => toast.error("Could not copy link"))
+              }}
+            >
+              <Icon name="copy-outline" className={s.itemIcon} />
+              Copy Link
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>

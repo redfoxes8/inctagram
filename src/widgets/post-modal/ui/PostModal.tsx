@@ -22,6 +22,8 @@ type PostModalProps = {
   initialPost?: PostItem | null
   currentUser?: SchemaUserMeResponseDto | null
   authorProfile?: ProfileResponse | null
+  returnFocusTo?: HTMLElement | null
+  onFocusRestored?: () => void
 }
 
 export const PostModal = ({
@@ -33,6 +35,8 @@ export const PostModal = ({
   initialPost,
   currentUser,
   authorProfile,
+  returnFocusTo,
+  onFocusRestored,
 }: PostModalProps) => {
   const hasInitialPost = Boolean(initialPost && initialPost.id === postId)
 
@@ -81,7 +85,20 @@ export const PostModal = ({
     <Dialog.Root open={open} onOpenChange={(value) => !value && handleClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={s.overlay} />
-        <Dialog.Content className={s.dialogContent}>
+        <Dialog.Content
+          className={s.dialogContent}
+          onEscapeKeyDown={(event) => {
+            // Nested menus handle Escape before the publication is dismissed.
+            if (document.querySelector('[role="menu"][data-state="open"]')) event.preventDefault()
+          }}
+          onCloseAutoFocus={(event) => {
+            if (returnFocusTo?.isConnected) {
+              event.preventDefault()
+              returnFocusTo.focus({ preventScroll: true })
+            }
+            onFocusRestored?.()
+          }}
+        >
           <VisuallyHidden asChild>
             <Dialog.Title>Пост</Dialog.Title>
           </VisuallyHidden>

@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useCallback, useMemo } from "react"
+import { Suspense, useCallback, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { PostModal } from "@/widgets/post-modal/ui"
 import { useMeQuery } from "@/features/auth/api/use-me"
@@ -21,23 +21,30 @@ function MainContent({ totalUsers, serverPosts }: MainScreenProps) {
   const searchParams = useSearchParams()
   const { data: currentUser, isLoading: isAuthLoading } = useMeQuery()
 
-  const postId = searchParams.get("postId")
+  const [selectedPostId, setSelectedPostId] = useState<string | null | undefined>()
+  const [returnFocusTo, setReturnFocusTo] = useState<HTMLElement | null>(null)
+  const feedScrollPosition = useRef<{ x: number; y: number } | null>(null)
+  const postId = selectedPostId === undefined ? searchParams.get("postId") : selectedPostId
 
   const initialPost = useMemo(() => {
     if (!postId) return null
     const found = serverPosts.find((post) => post.id === postId)
     return found || null
   }, [postId, serverPosts])
-  const handlePostClick = useCallback(
-    (postId: string) => {
-      router.push(`/?postId=${postId}`, { scroll: false })
-    },
-    [router],
-  )
+  const handlePostClick = useCallback((postId: string, trigger?: HTMLElement) => {
+    setReturnFocusTo(trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null))
+    feedScrollPosition.current = { x: window.scrollX, y: window.scrollY }
+    setSelectedPostId(postId)
+  }, [])
 
   const handleCloseModal = useCallback(() => {
-    router.push("/", { scroll: false })
-  }, [router])
+    setSelectedPostId(null)
+    if (searchParams.has("postId")) {
+      const params = new URLSearchParams(searchParams.toString())
+      params.delete("postId")
+      router.replace(params.size ? `/?${params}` : "/", { scroll: false })
+    }
+  }, [router, searchParams])
 
   const handlePostChanged = useCallback(
     async (ownerId?: string) => {
@@ -63,6 +70,10 @@ function MainContent({ totalUsers, serverPosts }: MainScreenProps) {
       onClose={handleCloseModal}
       currentUser={currentUser}
       initialPost={initialPost}
+      returnFocusTo={returnFocusTo}
+      onFocusRestored={() => {
+        if (feedScrollPosition.current) window.scrollTo(feedScrollPosition.current.x, feedScrollPosition.current.y)
+      }}
       onEditSuccess={handlePostChanged}
       onDeleteSuccess={handlePostChanged}
     />

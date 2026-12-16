@@ -3,24 +3,31 @@
 import { useState } from "react"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import { toast } from "sonner"
+import { useProfileQuery } from "@/entities/user/api/use-profile"
 import { useFollowUser } from "@/features/follow-user/api/follow-user"
 import { useFollowState } from "@/features/follow-user/model/use-follow-state"
 import { Icon } from "@/shared/ui/Icon"
 import s from "./FollowMenu.module.css"
+import { copyLink } from "@/shared/lib/utils/copy-link"
 
 export function FollowMenu({
   authorId,
   viewerId,
   isFollowing,
   postId,
+  subscriptionLoading,
+  onRetrySubscription,
 }: {
   authorId: string
   viewerId: string
-  isFollowing: boolean
+  isFollowing?: boolean
   postId: string
+  subscriptionLoading?: boolean
+  onRetrySubscription?: () => void
 }) {
   const [open, setOpen] = useState(false)
-  const following = useFollowState(viewerId, authorId, isFollowing)
+  const initialFollowing = isFollowing
+  const following = useFollowState(viewerId, authorId, initialFollowing ?? false)
   const mutation = useFollowUser(authorId, "feed")
   const [error, setError] = useState("")
   return (
@@ -32,11 +39,19 @@ export function FollowMenu({
           </button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content className={s.content} sideOffset={-6} align="end">
+          <DropdownMenu.Content
+            className={s.content}
+            sideOffset={-6}
+            align="end"
+            onEscapeKeyDown={(event) => {
+              event.preventDefault()
+              setOpen(false)
+            }}
+          >
             {viewerId !== authorId && (
               <DropdownMenu.Item
                 className={s.item}
-                disabled={mutation.isPending}
+                disabled={mutation.isPending || initialFollowing === undefined}
                 onSelect={(event) => {
                   event.preventDefault()
                   setError("")
@@ -47,15 +62,30 @@ export function FollowMenu({
                 }}
               >
                 <Icon name={following ? "person-remove-outline" : "person-add-outline"} />
-                {following ? "Unfollow" : "Follow"}
+                {initialFollowing === undefined
+                  ? subscriptionLoading
+                    ? "Loading subscription..."
+                    : "Subscription unavailable"
+                  : following
+                    ? "Unfollow"
+                    : "Follow"}
+              </DropdownMenu.Item>
+            )}
+            {viewerId !== authorId && initialFollowing === undefined && onRetrySubscription && (
+              <DropdownMenu.Item
+                className={s.item}
+                onSelect={(event) => {
+                  event.preventDefault()
+                  onRetrySubscription()
+                }}
+              >
+                Retry subscription
               </DropdownMenu.Item>
             )}
             <DropdownMenu.Item
               className={s.item}
               onSelect={() => {
-                const url = `${window.location.origin}/profile/${authorId}?postId=${postId}`
-                void navigator.clipboard
-                  .writeText(url)
+                void copyLink(`/profile/${authorId}?postId=${postId}`)
                   .then(() => toast.success("Link copied"))
                   .catch(() => toast.error("Could not copy link"))
               }}
@@ -72,5 +102,23 @@ export function FollowMenu({
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
     </div>
+  )
+}
+
+export function PublicationFollowMenu(props: { authorId: string; viewerId: string; postId: string }) {
+  const profile = useProfileQuery({ userId: props.authorId })
+  return (
+    <FollowMenu
+      {...props}
+      isFollowing={profile.data?.isFollowing}
+      subscriptionLoading={profile.isFetching}
+      onRetrySubscription={
+        profile.isError
+          ? () => {
+              void profile.refetch()
+            }
+          : undefined
+      }
+    />
   )
 }

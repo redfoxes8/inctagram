@@ -8,7 +8,13 @@ import { Button } from "@/shared/ui"
 import { FollowingPostCard } from "./FollowingPostCard"
 import s from "./FollowingFeed.module.css"
 
-export function FollowingFeed({ viewerId, onPostClick }: { viewerId: string; onPostClick: (postId: string) => void }) {
+export function FollowingFeed({
+  viewerId,
+  onPostClick,
+}: {
+  viewerId: string
+  onPostClick: (postId: string, trigger?: HTMLElement) => void
+}) {
   const query = useFollowingFeed(viewerId)
   const posts = uniqueBy(query.data?.pages.flatMap((page) => page.posts) ?? [], (post) => post.id)
   const loadMore = () => {
