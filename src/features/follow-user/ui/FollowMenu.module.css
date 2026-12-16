@@ -28,7 +28,7 @@
   border-radius: 2px;
   background: var(--dark-500);
   color: var(--light-100);
-  z-index: 100;
+  z-index: 2000;
 }
 
 .item {

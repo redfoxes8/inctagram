@@ -6,6 +6,7 @@ import clsx from "clsx"
 import s from "./PostModal.module.css"
 import { PostActions } from "@/widgets/post-actions/ui/PostActions"
 import type { EditPostData } from "@/features/posts/edit-post/model/edit-post.types"
+import { PublicationFollowMenu } from "@/features/follow-user/ui/FollowMenu"
 
 type PostHeaderProps = {
   authorName: string
@@ -13,6 +14,8 @@ type PostHeaderProps = {
   isPostOwner: boolean
   editData?: EditPostData
   postId: string
+  authorId: string
+  viewerId?: string | null
   onEditSuccess: () => void
   onDeleteSuccess: () => void
 }
@@ -23,6 +26,8 @@ export const PostHeader = ({
   isPostOwner,
   editData,
   postId,
+  authorId,
+  viewerId,
   onEditSuccess,
   onDeleteSuccess,
 }: PostHeaderProps) => {
@@ -49,6 +54,7 @@ export const PostHeader = ({
           onDeleteSuccess={onDeleteSuccess}
         />
       )}
+      {!editData && viewerId && <PublicationFollowMenu authorId={authorId} viewerId={viewerId} postId={postId} />}
     </div>
   )
 }

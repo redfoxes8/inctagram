@@ -17,7 +17,7 @@ export function FollowingPostCard({
 }: {
   post: SchemaFollowingFeedPostDto
   viewerId: string
-  onPostClick: (postId: string) => void
+  onPostClick: (postId: string, trigger?: HTMLElement) => void
 }) {
   const authorName = post.author.username ?? "View profile"
   const date = formatDistanceToNow(new Date(post.createdAt), { addSuffix: true }).replace("about ", "")
@@ -48,7 +48,7 @@ export function FollowingPostCard({
           <FollowMenu authorId={post.ownerId} viewerId={viewerId} postId={post.id} isFollowing={post.isFollowing} />
         </div>
       </header>
-      <PostMedia images={post.images} onOpen={() => onPostClick(post.id)} className={s.media} />
+      <PostMedia images={post.images} onOpen={(trigger) => onPostClick(post.id, trigger)} className={s.media} />
       <PostEngagement
         postId={post.id}
         ownerId={post.ownerId}
@@ -56,6 +56,7 @@ export function FollowingPostCard({
         isLiked={post.isLiked}
         likesCount={post.likesCount}
         commentsCount={post.commentsCount}
+        onOpenPost={(trigger) => onPostClick(post.id, trigger)}
       >
         {post.description && (
           <p className={s.caption}>
