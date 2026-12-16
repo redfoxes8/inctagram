@@ -137,6 +137,11 @@
   margin-top: 12px;
 }
 
+.thread {
+  min-width: 0;
+  list-style: none;
+}
+
 .error {
   color: var(--danger-100);
   font-size: 14px;
@@ -144,9 +149,73 @@
 }
 
 .comment {
-  display: flex;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 24px;
   align-items: flex-start;
   gap: 12px;
+}
+
+.commentMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
+
+.answerButton {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--light-900);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.answerButton:hover,
+.answerButton[aria-expanded="true"] {
+  color: var(--light-100);
+}
+
+.answerButton:focus-visible {
+  outline: 2px solid var(--accent-500);
+  outline-offset: 2px;
+}
+
+.replies {
+  margin-top: 12px;
+  margin-left: 48px;
+}
+
+.replies .replies {
+  margin-left: 16px;
+}
+
+.replyEditor {
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
+.replyHeading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--light-900);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.replyEditor .commentInput textarea {
+  padding-inline: 12px;
+}
+
+.replyEditor .form,
+.container[data-variant="publication"] .replyEditor .form {
+  padding: 8px 0;
+  border: 0;
 }
 
 .avatar {
@@ -213,11 +282,6 @@
   padding-inline: 24px;
 }
 
-.container[data-variant="publication"] .comment {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 24px;
-}
-
 .container[data-variant="publication"] .commentsToggle {
   display: none;
 }
@@ -239,6 +303,18 @@
 }
 
 @media (width <= 768px) {
+  .replies {
+    margin-left: 24px;
+  }
+
+  .replies .replies {
+    margin-left: 0;
+  }
+
+  .replyEditor {
+    grid-column: 1 / -1;
+  }
+
   .container[data-variant="publication"] {
     padding-bottom: env(safe-area-inset-bottom);
   }

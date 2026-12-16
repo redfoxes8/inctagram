@@ -108,18 +108,24 @@ export const commentsOptions = (viewerId: string, postId: string, cache?: QueryC
     retry: false,
   })
 
-export async function publishComment(postId: string, text: string) {
+export async function publishComment(postId: string, text: string, parentCommentId?: string) {
   if (!isCommentValid(text)) throw new Error("Enter a comment between 1 and 300 characters.")
-  try {
-    const result = await client.POST("/api/v1/posts/{postId}/comments", {
+  if (parentCommentId !== undefined && !parentCommentId.trim()) throw new Error("Choose a comment to answer.")
+  const result = await client
+    .POST("/api/v1/posts/{postId}/comments", {
       params: { path: { postId } },
-      body: { text: text.trim() },
+      body: { text: text.trim(), ...(parentCommentId !== undefined ? { parentCommentId } : {}) },
     })
-    if (result.error || !result.data) throw new Error("Comment request failed")
-    return result.data
-  } catch {
+    .catch(() => {
+      throw new Error("Could not publish comment. Please try again.")
+    })
+  if (result.error || !result.data) {
     throw new Error("Could not publish comment. Please try again.")
   }
+  if (parentCommentId !== undefined && result.data.parentCommentId !== parentCommentId) {
+    throw new Error("The server did not link the answer to the selected comment. Your text has been kept.")
+  }
+  return result.data
 }
 
 export function applyCommentsCount(cache: QueryClient, viewerId: string, postId: string, commentsCount: number) {
@@ -180,10 +186,10 @@ export async function applyPublishedComment(cache: QueryClient, viewerId: string
 }
 
 export const publishCommentKey = (viewerId: string, postId: string) => ["publish-comment", viewerId, postId] as const
-export const publishCommentOptions = (cache: QueryClient, viewerId: string, postId: string) =>
+export const publishCommentOptions = (cache: QueryClient, viewerId: string, postId: string, parentCommentId?: string) =>
   mutationOptions({
     mutationKey: publishCommentKey(viewerId, postId),
-    mutationFn: (text: string) => publishComment(postId, text),
+    mutationFn: (text: string) => publishComment(postId, text, parentCommentId),
     onSuccess: (comment) => applyPublishedComment(cache, viewerId, comment),
     retry: false,
   })

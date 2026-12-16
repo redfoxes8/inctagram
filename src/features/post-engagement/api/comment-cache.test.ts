@@ -36,6 +36,69 @@ const seed = (cache: QueryClient) => {
 }
 
 describe("published comment cache", () => {
+  it("publishes a real reply with parentCommentId and keeps its association in both caches without double counting", async () => {
+    const cache = new QueryClient()
+    seed(cache)
+    const reply = { ...commentFixture("reply"), parentCommentId: "parent" }
+    cache.setQueryData(commentsKey("viewer", "post"), {
+      pages: [{ items: [commentFixture("parent", "other")], commentsCount: 2, nextCursor: null }],
+      pageParams: [undefined],
+    })
+    vi.mocked(client.POST).mockResolvedValueOnce({
+      data: reply,
+      response: new Response(null, { status: 201 }),
+    } as never)
+    const observer = new MutationObserver(cache, publishCommentOptions(cache, "viewer", "post", "parent"))
+    await observer.mutate("  Answer text  ")
+    expect(client.POST).toHaveBeenCalledWith("/api/v1/posts/{postId}/comments", {
+      params: { path: { postId: "post" } },
+      body: { text: "Answer text", parentCommentId: "parent" },
+    })
+    await applyPublishedComment(cache, "viewer", reply)
+    expect(cache.getQueryData<EngagementState>(engagementKey("viewer", "post"))).toMatchObject({
+      commentsCount: 3,
+      confirmedComments: [reply],
+    })
+    expect(
+      cache.getQueryData<CommentsData>(commentsKey("viewer", "post"))!.pages[0]?.items.find((c) => c.id === "reply"),
+    ).toEqual(reply)
+    cache.clear()
+  })
+
+  it("keeps the reply draft and confirmed totals after a backend rejection, then retries the same parent", async () => {
+    const cache = new QueryClient()
+    seed(cache)
+    const observer = new MutationObserver(cache, publishCommentOptions(cache, "viewer", "post", "parent"))
+    vi.mocked(client.POST).mockResolvedValueOnce({
+      error: { message: "Reply requires a visible parent on the same post" },
+      response: new Response(null, { status: 400 }),
+    } as never)
+    await expect(observer.mutate("draft")).rejects.toThrow("Could not publish")
+    expect(observer.getCurrentResult().variables).toBe("draft")
+    expect(cache.getQueryData(engagementKey("viewer", "post"))).toEqual({
+      isLiked: true,
+      likesCount: 4,
+      commentsCount: 2,
+    })
+    vi.mocked(client.POST).mockResolvedValueOnce({
+      data: { ...commentFixture("reply"), parentCommentId: "parent" },
+      response: new Response(null, { status: 201 }),
+    } as never)
+    await observer.mutate("draft")
+    expect(cache.getQueryData<EngagementState>(engagementKey("viewer", "post"))!.commentsCount).toBe(3)
+    cache.clear()
+  })
+
+  it("rejects an empty parent and a server response that replaced the reply with a root comment", async () => {
+    await expect(publishComment("post", "text", "")).rejects.toThrow("Choose a comment")
+    expect(client.POST).not.toHaveBeenCalled()
+    vi.mocked(client.POST).mockResolvedValueOnce({
+      data: commentFixture("wrong-root"),
+      response: new Response(null, { status: 201 }),
+    } as never)
+    await expect(publishComment("post", "text", "parent")).rejects.toThrow("did not link the answer")
+  })
+
   it("increments the latest confirmed total instead of an older page total, patching the post snapshot once", async () => {
     const cache = new QueryClient()
     seed(cache)
@@ -57,7 +120,7 @@ describe("published comment cache", () => {
       commentsCount: 6,
     })
     expect(
-      cache.getQueryData<FollowingFeedData>(getFollowingFeedKey("viewer", 8))!.pages[0].posts[0].commentsCount,
+      cache.getQueryData<FollowingFeedData>(getFollowingFeedKey("viewer", 8))!.pages[0]?.posts[0]?.commentsCount,
     ).toBe(6)
     cache.clear()
   })
