@@ -1,26 +1,23 @@
 "use client"
 
-import { useState, useId, type ReactNode } from "react"
-import Link from "next/link"
-import * as Avatar from "@radix-ui/react-avatar"
-import { formatCommentDate, formatPostDate } from "@/shared/lib/utils/dateFormatters"
-import { COMMENT_MAX_LENGTH, isCommentValid, mergeComments } from "@/features/post-engagement/model/comment"
+import { useState, useEffect, type ReactNode } from "react"
+import { formatPostDate } from "@/shared/lib/utils/dateFormatters"
+import { buildCommentThreads, mergeComments } from "@/features/post-engagement/model/comment"
 import { useInfiniteQuery, useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { Button, TextArea } from "@/shared/ui"
+import { Button } from "@/shared/ui"
 import { Icon } from "@/shared/ui/Icon"
 import {
   applyPostLike,
   commentsOptions,
   engagementKey,
   loadPostLikeState,
-  publishCommentKey,
-  publishCommentOptions,
   setPostLike,
   type EngagementState,
 } from "@/features/post-engagement/api/post-engagement"
 import s from "./PostEngagement.module.css"
-import { CommentLikeButton } from "./CommentLikeButton"
+import { CommentList } from "./CommentList"
+import { CommentComposer } from "./CommentComposer"
 import { copyLink } from "@/shared/lib/utils/copy-link"
 
 type PostEngagementProps = {
@@ -54,8 +51,6 @@ function PostEngagementContent({
 }: PostEngagementProps) {
   const cache = useQueryClient()
   const [showComments, setShowComments] = useState(variant === "publication")
-  const [text, setText] = useState("")
-  const errorId = useId()
   const engagement = useQuery({
     queryKey: engagementKey(viewerId, postId),
     initialData: { likesCount, isLiked: isLiked ?? false, commentsCount },
@@ -78,14 +73,20 @@ function PostEngagementContent({
     retry: false,
   })
   const liking = useIsMutating({ mutationKey: ["post-like", viewerId, postId], exact: true }) > 0
-  const publish = useMutation(publishCommentOptions(cache, viewerId, postId))
-  const publishing = useIsMutating({ mutationKey: publishCommentKey(viewerId, postId), exact: true }) > 0
   const items = mergeComments(
     viewerId,
     state.confirmedComments ?? [],
     comments.data?.pages.flatMap((page) => page.items) ?? [],
   )
   const count = state.commentsCount ?? comments.data?.pages[0]?.commentsCount ?? commentsCount
+  const threads = buildCommentThreads(viewerId, items)
+  const { fetchNextPage, hasNextPage, isFetching, isError } = comments
+  const missingParents = threads.unresolved.length > 0
+  useEffect(() => {
+    if (showComments && missingParents && hasNextPage && !isFetching && !isError) {
+      void fetchNextPage({ cancelRefetch: false })
+    }
+  }, [showComments, missingParents, hasNextPage, isFetching, isError, fetchNextPage])
   return (
     <div className={s.container} data-variant={variant}>
       <div className={s.actions}>
@@ -174,41 +175,12 @@ function PostEngagementContent({
         <div className={s.comments}>
           {variant === "publication" && children}
           {comments.isLoading && <p role="status">Loading comments...</p>}
-          <ul aria-label="Comments">
-            {items.map((comment) => (
-              <li key={comment.id} className={s.comment} data-comment-id={comment.id}>
-                <Link
-                  href={`/profile/${comment.author.userId}`}
-                  aria-label={`${comment.author.username ?? "User"} profile`}
-                >
-                  <Avatar.Root className={s.avatar}>
-                    <Avatar.Image src={comment.author.avatarUrl ?? undefined} alt="" />
-                    <Avatar.Fallback>
-                      <Icon name="person-outline" />
-                    </Avatar.Fallback>
-                  </Avatar.Root>
-                </Link>
-                <div className={s.commentBody}>
-                  <p>
-                    <Link href={`/profile/${comment.author.userId}`} className="bold_text_14">
-                      {comment.author.username ?? "View profile"}
-                    </Link>{" "}
-                    {comment.text}
-                  </p>
-                  <time dateTime={comment.createdAt} className={s.commentDate}>
-                    {formatCommentDate(comment.createdAt)}
-                  </time>
-                  {comment.likesCount > 0 && (
-                    <span className={s.commentDate} aria-label="Comment likes">
-                      {" "}
-                      · Like: {comment.likesCount}
-                    </span>
-                  )}
-                </div>
-                {variant === "publication" && <CommentLikeButton comment={comment} viewerId={viewerId} />}
-              </li>
-            ))}
-          </ul>
+          <CommentList
+            threads={threads.roots}
+            unresolved={!hasNextPage || isError ? threads.unresolved : []}
+            viewerId={viewerId}
+          />
+          {missingParents && hasNextPage && !isError && <p role="status">Loading parent comments...</p>}
           {comments.isError && (
             <div role="alert">
               <p>Could not load comments.</p>
@@ -243,49 +215,12 @@ function PostEngagementContent({
           {formatPostDate(createdAt)}
         </time>
       )}
-      <form
-        className={s.form}
-        data-expanded={showComments}
-        aria-busy={publishing}
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (
-            !isCommentValid(text) ||
-            cache.isMutating({ mutationKey: publishCommentKey(viewerId, postId), exact: true })
-          )
-            return
-          void publish
-            .mutateAsync(text)
-            .then(() => {
-              setText("")
-              setShowComments(true)
-            })
-            .catch(() => {
-              /* Keep the draft and expose the mutation error for retry. */
-            })
-        }}
-      >
-        <TextArea
-          className={s.commentInput}
-          rows={1}
-          aria-label="Add a comment"
-          placeholder="Add a comment..."
-          maxLength={COMMENT_MAX_LENGTH}
-          value={text}
-          onChange={(event) => setText(event.target.value.slice(0, COMMENT_MAX_LENGTH))}
-          disabled={publishing}
-          aria-invalid={publish.isError}
-          aria-describedby={publish.isError ? errorId : undefined}
-        />
-        <Button type="submit" variant="ghost" disabled={!isCommentValid(text) || publishing}>
-          Publish
-        </Button>
-      </form>
-      {publish.isError && (
-        <p id={errorId} role="alert" className={s.error}>
-          {publish.error.message}
-        </p>
-      )}
+      <CommentComposer
+        postId={postId}
+        viewerId={viewerId}
+        expanded={showComments}
+        onPublished={() => setShowComments(true)}
+      />
     </div>
   )
 }

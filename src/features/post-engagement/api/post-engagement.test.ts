@@ -49,9 +49,9 @@ describe("live engagement API contracts", () => {
     })
     expect(cache.getQueryData(["post", "p"])).toEqual({ ...before, isLiked: true, likesCount: 8 })
     const currentFeed = cache.getQueryData<FollowingFeedData>(getFollowingFeedKey("viewer", 8))!
-    expect(currentFeed.pages[0].posts[0]).toMatchObject({ isLiked: true, likesCount: 8, commentsCount: 2 })
+    expect(currentFeed.pages[0]?.posts[0]).toMatchObject({ isLiked: true, likesCount: 8, commentsCount: 2 })
     expect(currentFeed.pageParams).toEqual([undefined])
-    expect(currentFeed.pages[0].nextCursor).toBe("next")
+    expect(currentFeed.pages[0]?.nextCursor).toBe("next")
     expect(cache.getQueryData(getFollowingFeedKey("another-viewer", 8))).toEqual(feed)
     expect(cache.getQueryState(["post", "p"])?.isInvalidated).toBe(false)
     cache.clear()
@@ -95,8 +95,8 @@ describe("live engagement API contracts", () => {
       params: { path: { postId: "p", commentId: "c" } },
     })
     const list = cache.getQueryData<CommentsData>(commentsKey("viewer", "p"))!
-    expect(list.pages[0].items).toEqual([other])
-    expect(list.pages[1].items).toEqual([{ ...comment, isLiked: true, likesCount: 3 }])
+    expect(list.pages[0]?.items).toEqual([other])
+    expect(list.pages[1]?.items).toEqual([{ ...comment, isLiked: true, likesCount: 3 }])
     expect(list.pageParams).toEqual([undefined, "cursor"])
     expect(cache.getQueryData<EngagementState>(engagementKey("viewer", "p"))).toMatchObject({
       isLiked: true,
