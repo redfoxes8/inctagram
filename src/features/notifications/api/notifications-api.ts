@@ -11,8 +11,9 @@ export const notificationsQueryKeys = {
 export function useNotificationsHistoryQuery() {
   return useInfiniteQuery<GetNotificationsResponse, Error>({
     queryKey: notificationsQueryKeys.history(),
-    queryFn: async ({ pageParam }) => {
+    queryFn: async ({ pageParam, signal }) => {
       const response = await client.GET("/api/v1/notifications", {
+        signal,
         params: {
           query: {
             cursor: pageParam as string | undefined,
@@ -33,8 +34,8 @@ export function useNotificationsHistoryQuery() {
 export function useUnseenCountQuery() {
   return useQuery<UnseenCountResponse, Error>({
     queryKey: notificationsQueryKeys.unseenCount(),
-    queryFn: async () => {
-      const response = await client.GET("/api/v1/notifications/unseen-count")
+    queryFn: async ({ signal }) => {
+      const response = await client.GET("/api/v1/notifications/unseen-count", { signal })
       if (response.error) throw response.error
       return response.data
     },
