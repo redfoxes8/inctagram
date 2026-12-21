@@ -67,6 +67,15 @@ export const ProfileHeader = ({ user, isOwner }: ProfileHeaderProps) => {
               Profile Settings
             </Button>
           )}
+          {me && !isOwner && me.userId !== user.id && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => router.push(`/messenger?peer=${encodeURIComponent(user.id)}`)}
+            >
+              Send message
+            </Button>
+          )}
         </div>
 
         <div className={s.statisticsBlock}>

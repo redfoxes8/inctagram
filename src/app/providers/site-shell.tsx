@@ -3,8 +3,8 @@
 import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import { AuthProvider } from "@/features/auth/lib/auth-provider"
-import { NotificationsProvider } from "@/features/notifications"
 import { Header } from "@/widgets/header"
+import { RealtimeProvider } from "@/app/providers/realtime-provider"
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
@@ -13,10 +13,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <AuthProvider>
-      <NotificationsProvider>
+      <RealtimeProvider>
         <Header />
         {children}
-      </NotificationsProvider>
+      </RealtimeProvider>
     </AuthProvider>
   )
 }

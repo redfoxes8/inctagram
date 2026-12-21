@@ -5,7 +5,6 @@ export {
   useMarkSeenMutation,
   notificationsQueryKeys,
 } from "./api/notifications-api"
-export { NotificationsProvider } from "./lib/notifications-provider"
 export type {
   NotificationItem,
   PaymentNotificationType,
